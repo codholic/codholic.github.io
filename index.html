@@ -14,6 +14,7 @@
     /* Apply saved theme before the page paints (avoids a flash) */
     (function () {
       try { var t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+      try { if (localStorage.getItem('sidebar') === 'collapsed') document.documentElement.classList.add('side-collapsed'); } catch (e) {}
     })();
   </script>
 </head>
@@ -21,16 +22,19 @@
 
 <nav class="nav">
   <div class="container">
-    <a class="brand" href="#top">Mohammad Redwan Islam</a>
+    <div class="nav-left">
+      <button class="side-toggle" id="side-toggle" aria-label="Show / hide sidebar" title="Show / hide sidebar" aria-expanded="true">&#9776;</button>
+      <a class="brand" href="#top">Mohammad Redwan Islam</a>
+    </div>
     <div class="nav-right">
       <ul id="menu" onclick="this.classList.remove('open')">
         <li><a href="#about">About</a></li>
         <li><a href="#research">Research</a></li>
         <li><a href="#experience">Experience</a></li>
         <li><a href="#projects">Projects</a></li>
-        <li><a href="/open-chip-flow/">Open Source Chip Design</a></li>
         <li><a href="#achievements">Achievements</a></li>
         <li><a href="#contact">Contact</a></li>
+        <li class="ext"><a href="/open-chip-flow/">Open Source Chip Design &#8599;</a></li>
       </ul>
       <button class="theme-toggle" id="theme-toggle" aria-label="Switch dark / light mode" title="Switch dark / light mode">
         <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
@@ -288,6 +292,37 @@
     });
     if (mq.addEventListener) mq.addEventListener('change', sync);
     sync();
+  })();
+</script>
+<script>
+  /* Sidebar show / hide button; remembers the choice */
+  (function () {
+    var root = document.documentElement, b = document.getElementById('side-toggle');
+    function sync() { b.setAttribute('aria-expanded', root.classList.contains('side-collapsed') ? 'false' : 'true'); }
+    b.addEventListener('click', function () {
+      root.classList.toggle('side-collapsed');
+      try { localStorage.setItem('sidebar', root.classList.contains('side-collapsed') ? 'collapsed' : 'open'); } catch (e) {}
+      sync();
+    });
+    sync();
+  })();
+</script>
+<script>
+  /* Sidebar: mark the section currently on screen */
+  (function () {
+    var links = document.querySelectorAll('#menu a[href^="#"]');
+    var map = {};
+    links.forEach(function (a) { var el = document.querySelector(a.getAttribute('href')); if (el) map[a.getAttribute('href').slice(1)] = a; });
+    if (!('IntersectionObserver' in window)) return;
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting && map[e.target.id]) {
+          links.forEach(function (a) { a.classList.remove('active'); });
+          map[e.target.id].classList.add('active');
+        }
+      });
+    }, { rootMargin: '-40% 0px -55% 0px' });
+    Object.keys(map).forEach(function (id) { io.observe(document.getElementById(id)); });
   })();
 </script>
 <script>document.getElementById('y').textContent = new Date().getFullYear();</script>
